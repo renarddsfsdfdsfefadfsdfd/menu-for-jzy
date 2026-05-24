@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>蒋子曰的点餐系统</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f5f5f0;
+    color: #2c2c2c;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container { max-width: 600px; margin: 0 auto; }
+  header {
+    text-align: center;
+    padding: 30px 0 20px;
+    border-bottom: 2px solid #2c2c2c;
+    margin-bottom: 30px;
+  }
+  header h1 { font-size: 28px; font-weight: 700; letter-spacing: 2px; }
+  header p { font-size: 14px; color: #888; margin-top: 6px; }
+  .chef { font-size: 13px; color: #666; margin-top: 4px; font-style: italic; }
+
+  .accounts {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 30px;
+  }
+  .account {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    border: 2px solid #2c2c2c;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    transition: all 0.3s;
+  }
+  .account.used { background: #2c2c2c; color: #f5f5f0; }
+  .account.empty { border-color: #ccc; color: #ccc; }
+
+  .menu-section { margin-bottom: 30px; }
+  .menu-section h2 {
+    font-size: 18px;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #ddd;
+  }
+  .menu-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid #eee;
+  }
+  .menu-item-info { flex: 1; }
+  .menu-item-name { font-size: 16px; font-weight: 500; }
+  .menu-item-name-en { font-size: 12px; color: #999; margin-top: 2px; }
+  .menu-item-price { font-size: 13px; color: #888; margin-top: 2px; }
+
+  .qty-control {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .qty-btn {
+    width: 32px; height: 32px;
+    border: 1.5px solid #2c2c2c;
+    background: transparent;
+    border-radius: 50%;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    color: #2c2c2c;
+  }
+  .qty-btn:hover { background: #2c2c2c; color: #f5f5f0; }
+  .qty-btn:disabled { border-color: #ccc; color: #ccc; cursor: not-allowed; background: transparent; }
+  .qty-num { font-size: 18px; font-weight: 600; min-width: 24px; text-align: center; }
+
+  .cart {
+    background: #fff;
+    border: 2px solid #2c2c2c;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .cart h2 { font-size: 18px; margin-bottom: 14px; }
+  .cart-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    font-size: 14px;
+  }
+  .cart-total {
+    border-top: 1px solid #ddd;
+    margin-top: 10px;
+    padding-top: 12px;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+  }
+  .cart-empty { color: #ccc; font-style: italic; text-align: center; padding: 10px 0; }
+
+  .order-btn {
+    width: 100%;
+    padding: 16px;
+    background: #2c2c2c;
+    color: #f5f5f0;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    letter-spacing: 1px;
+  }
+  .order-btn:hover { opacity: 0.85; }
+  .order-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+  .code-section {
+    display: none;
+    background: #2c2c2c;
+    color: #f5f5f0;
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+    margin-top: 20px;
+  }
+  .code-section.show { display: block; }
+  .code-section h3 { margin-bottom: 12px; font-size: 16px; }
+  .order-code {
+    font-family: "Courier New", monospace;
+    font-size: 22px;
+    letter-spacing: 3px;
+    background: #f5f5f0;
+    color: #2c2c2c;
+    padding: 14px;
+    border-radius: 8px;
+    word-break: break-all;
+    margin: 12px 0;
+  }
+  .code-hint { font-size: 12px; color: #aaa; margin-top: 8px; }
+
+  .reader-section {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 2px dashed #ccc;
+  }
+  .reader-section h2 { font-size: 16px; margin-bottom: 12px; text-align: center; }
+  .reader-input {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #2c2c2c;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: "Courier New", monospace;
+    margin-bottom: 12px;
+    background: #fff;
+  }
+  .reader-btn {
+    width: 100%;
+    padding: 12px;
+    background: #4a7c59;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .reader-result {
+    margin-top: 16px;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 16px;
+    display: none;
+  }
+  .reader-result.show { display: block; }
+  .reader-result h4 { margin-bottom: 10px; font-size: 15px; }
+  .reader-result p { font-size: 13px; color: #666; margin-bottom: 4px; }
+
+  .lang-switch {
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .lang-switch button {
+    background: none;
+    border: 1px solid #ccc;
+    padding: 4px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 4px;
+    color: #888;
+  }
+  .lang-switch button.active {
+    background: #2c2c2c;
+    color: #f5f5f0;
+    border-color: #2c2c2c;
+  }
+
+  .date-display {
+    text-align: center;
+    font-size: 13px;
+    color: #999;
+    margin-bottom: 20px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>蒋子曰 · 点餐</h1>
+    <p>Jiang Ziyue's Order System</p>
+    <div class="chef">👨‍🍳 主厨 Chef: 张耀霖 Zhang Yaolin</div>
+  </header>
+
+  <div class="lang-switch">
+    <button id="langZh" class="active" onclick="setLang('zh')">中文</button>
+    <button id="langEn" onclick="setLang('en')">EN</button>
+  </div>
+
+  <div class="date-display" id="dateDisplay"></div>
+
+  <div class="accounts" id="accounts"></div>
+
+  <div class="menu-section">
+    <h2 id="menuTitle">今日菜单 Menu</h2>
+    <div id="menuList"></div>
+  </div>
+
+  <div class="cart">
+    <h2 id="cartTitle">购物车 Cart</h2>
+    <div id="cartContent"></div>
+  </div>
+
+  <button class="order-btn" id="orderBtn" onclick="placeOrder()">
+    确认下单 Place Order
+  </button>
+
+  <div class="code-section" id="codeSection">
+    <h3 id="codeTitle">订单码 Order Code</h3>
+    <div class="order-code" id="orderCode"></div>
+    <div class="code-hint" id="codeHint">将此码交给主厨张耀霖</div>
+  </div>
+
+  <div class="reader-section">
+    <h2 id="readerTitle">🔍 订单解码器 Decoder</h2>
+    <input class="reader-input" id="readerInput" placeholder="粘贴订单码 Paste order code here">
+    <button class="reader-btn" id="readerBtn" onclick="decodeOrder()">解码 Decode</button>
+    <div class="reader-result" id="readerResult"></div>
+  </div>
+</div>
+
+<script>
+const MENU = [
+  { id: 1, zh: "红烧肉", en: "Braised Pork Belly", price: 1 },
+  { id: 2, zh: "宫保鸡丁", en: "Kung Pao Chicken", price: 1 },
+  { id: 3, zh: "麻婆豆腐", en: "Mapo Tofu", price: 1 },
+  { id: 4, zh: "番茄炒蛋", en: "Scrambled Eggs with Tomato", price: 1 },
+  { id: 5, zh: "清炒时蔬", en: "Stir-fried Vegetables", price: 1 },
+  { id: 6, zh: "白米饭", en: "Steamed Rice", price: 1 },
+  { id: 7, zh: "紫菜蛋花汤", en: "Seaweed Egg Soup", price: 1 },
+  { id: 8, zh: "可乐鸡翅", en: "Cola Chicken Wings", price: 1 }
+];
+
+const TOTAL_ACCOUNTS = 5;
+let lang = 'zh';
+let quantities = {};
+let orderCode = '';
+
+function getTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function init() {
+  const today = getTodayKey();
+  const saved = localStorage.getItem('order_' + today);
+  if (saved) {
+    quantities = JSON.parse(saved);
+  } else {
+    MENU.forEach(m => quantities[m.id] = 0);
+  }
+
+  // Date display
+  const d = new Date();
+  const days = ['日','一','二','三','四','五','六'];
+  const daysEn = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const dateStr = lang === 'zh'
+    ? `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 星期${days[d.getDay()]}`
+    : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${daysEn[d.getDay()]}`;
+  document.getElementById('dateDisplay').textContent = dateStr;
+
+  renderAccounts();
+  renderMenu();
+  renderCart();
+}
+
+function setLang(l) {
+  lang = l;
+  document.getElementById('langZh').classList.toggle('active', l === 'zh');
+  document.getElementById('langEn').classList.toggle('active', l === 'en');
+  document.getElementById('menuTitle').textContent = l === 'zh' ? '今日菜单 Menu' : "Today's Menu";
+  document.getElementById('cartTitle').textContent = l === 'zh' ? '购物车 Cart' : 'Cart';
+  document.getElementById('orderBtn').textContent = l === 'zh' ? '确认下单 Place Order' : 'Place Order';
+  document.getElementById('codeTitle').textContent = l === 'zh' ? '订单码 Order Code' : 'Order Code';
+  document.getElementById('codeHint').textContent = l === 'zh' ? '将此码交给主厨张耀霖' : 'Show this code to Chef Zhang Yaolin';
+  document.getElementById('readerTitle').textContent = l === 'zh' ? '🔍 订单解码器 Decoder' : '🔍 Order Decoder';
+  document.getElementById('readerBtn').textContent = l === 'zh' ? '解码 Decode' : 'Decode';
+  document.getElementById('readerInput').placeholder = l === 'zh' ? '粘贴订单码' : 'Paste order code here';
+  init();
+}
+
+function getTotalQty() {
+  return Object.values(quantities).reduce((a, b) => a + b, 0);
+}
+
+function renderAccounts() {
+  const total = getTotalQty();
+  let html = '';
+  for (let i = 0; i < TOTAL_ACCOUNTS; i++) {
+    let cls = 'account';
+    let icon = '●';
+    if (i < total) { cls += ' used'; icon = '✓'; }
+    else if (total >= TOTAL_ACCOUNTS) { cls += ' empty'; icon = '○'; }
+    html += `<div class="${cls}">${icon}</div>`;
+  }
+  document.getElementById('accounts').innerHTML = html;
+}
+
+function renderMenu() {
+  let html = '';
+  const total = getTotalQty();
+  MENU.forEach(item => {
+    const qty = quantities[item.id];
+    const name = lang === 'zh' ? item.zh : item.en;
+    const nameEn = lang === 'zh' ? item.en : '';
+    const disabledMinus = qty === 0;
+    const disabledPlus = qty >= 5 || total >= TOTAL_ACCOUNTS;
+    html += `
+      <div class="menu-item">
+        <div class="menu-item-info">
+          <div class="menu-item-name">${name}</div>
+          ${nameEn ? `<div class="menu-item-name-en">${nameEn}</div>` : ''}
+          <div class="menu-item-price">1 account / 份</div>
+        </div>
+        <div class="qty-control">
+          <button class="qty-btn" ${disabledMinus ? 'disabled' : ''} onclick="changeQty(${item.id}, -1)">−</button>
+          <span class="qty-num">${qty}</span>
+          <button class="qty-btn" ${disabledPlus ? 'disabled' : ''} onclick="changeQty(${item.id}, 1)">+</button>
+        </div>
+      </div>`;
+  });
+  document.getElementById('menuList').innerHTML = html;
+}
+
+function changeQty(id, delta) {
+  const newQty = quantities[id] + delta;
+  if (newQty < 0 || newQty > 5) return;
+  const newTotal = getTotalQty() + delta;
+  if (newTotal > TOTAL_ACCOUNTS) return;
+  quantities[id] = newQty;
+  localStorage.setItem('order_' + getTodayKey(), JSON.stringify(quantities));
+  renderAccounts();
+  renderMenu();
+  renderCart();
+  document.getElementById('codeSection').classList.remove('show');
+}
+
+function renderCart() {
+  const total = getTotalQty();
+  if (total === 0) {
+    document.getElementById('cartContent').innerHTML =
+      `<div class="cart-empty">${lang === 'zh' ? '购物车为空' : 'Cart is empty'}</div>`;
+    document.getElementById('orderBtn').disabled = true;
+    return;
+  }
+  document.getElementById('orderBtn').disabled = false;
+  let html = '';
+  MENU.forEach(item => {
+    if (quantities[item.id] > 0) {
+      const name = lang === 'zh' ? item.zh : item.en;
+      html += `<div class="cart-item"><span>${name}</span><span>× ${quantities[item.id]}</span></div>`;
+    }
+  });
+  html += `<div class="cart-total"><span>${lang === 'zh' ? '合计' : 'Total'}</span><span>${total} accounts</span></div>`;
+  document.getElementById('cartContent').innerHTML = html;
+}
+
+function placeOrder() {
+  const total = getTotalQty();
+  if (total === 0 || total > TOTAL_ACCOUNTS) return;
+
+  const items = [];
+  MENU.forEach(item => {
+    if (quantities[item.id] > 0) {
+      items.push(`${item.id}:${quantities[item.id]}`);
+    }
+  });
+
+  const today = getTodayKey();
+  const data = { d: today, i: items.join(',') };
+  const json = JSON.stringify(data);
+  orderCode = btoa(unescape(encodeURIComponent(json)));
+
+  document.getElementById('orderCode').textContent = orderCode;
+  document.getElementById('codeSection').classList.add('show');
+
+  // Clear after order
+  MENU.forEach(m => quantities[m.id] = 0);
+  localStorage.removeItem('order_' + today);
+  renderAccounts();
+  renderMenu();
+  renderCart();
+}
+
+function decodeOrder() {
+  const code = document.getElementById('readerInput').value.trim();
+  const result = document.getElementById('readerResult');
+  if (!code) { result.classList.remove('show'); return; }
+
+  try {
+    const json = decodeURIComponent(escape(atob(code)));
+    const data = JSON.parse(json);
+    const items = data.i.split(',');
+
+    let html = `<h4>${lang === 'zh' ? '订单详情' : 'Order Details'}</h4>`;
+    html += `<p>${lang === 'zh' ? '日期' : 'Date'}: ${data.d}</p>`;
+    html += `<p>${lang === 'zh' ? '顾客' : 'Customer'}: 蒋子曰 Jiang Ziyue</p>`;
+    html += `<p>${lang === 'zh' ? '主厨' : 'Chef'}: 张耀霖 Zhang Yaolin</p>`;
+    html += '<hr style="margin:10px 0;border:none;border-top:1px solid #eee;">';
+
+    let total = 0;
+    items.forEach(pair => {
+      const [id, qty] = pair.split(':').map(Number);
+      const item = MENU.find(m => m.id === id);
+      if (item) {
+        const name = lang === 'zh' ? item.zh : item.en;
+        html += `<p>${name} × ${qty}</p>`;
+        total += qty;
+      }
+    });
+    html += `<hr style="margin:10px 0;border:none;border-top:1px solid #eee;">`;
+    html += `<p><strong>${lang === 'zh' ? '总计' : 'Total'}: ${total} accounts</strong></p>`;
+
+    result.innerHTML = html;
+    result.classList.add('show');
+  } catch (e) {
+    result.innerHTML = `<p style="color:red;">${lang === 'zh' ? '无效的订单码' : 'Invalid order code'}</p>`;
+    result.classList.add('show');
+  }
+}
+
+init();
+</script>
+</body>
+</html>
